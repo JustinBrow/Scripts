@@ -1,0 +1,23 @@
+Event
+| where EventLog == 'Security'
+| where EventID == 4625
+| parse EventData with * 'TargetUserName">' TargetUserName '</Data>' *
+| parse EventData with * 'WorkstationName">' WorkstationName '</Data>' *
+| parse EventData with * 'IpAddress">' IpAddress '</Data>' *
+| parse RenderedDescription with * 'Failure Reason:' Reason 'Status:' *
+//| summarize Count=count() by TargetUserName, Computer
+//| where Count > 5
+| project
+    TimeGenerated,
+    Computer,
+    //EventLog,
+    //EventLevelName,
+    //EventID,
+    //EventData,
+    TargetUserName,
+    WorkstationName,
+    IpAddress,
+    Reason
+    //RenderedDescription,
+    //EventData
+    //_ResourceId
