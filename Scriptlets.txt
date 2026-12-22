@@ -346,3 +346,6 @@ Disconnect-ExchangeOnline -Confirm:$false
 
 # Sync Entra
 Start-ADSyncSyncCycle -PolicyType Delta
+
+# Open Profiles
+Invoke-Command -ComputerName RDSHProfiles -ScriptBlock {Get-SmbOpenFile | where {$_.Path.Split('.')[-1] -match 'vhdx'} | select ClientUserName, @{l='ClientComputerName'; e={(Resolve-DnsName $_.ClientComputerName).NameHost}} | sort ClientComputerName} | ft
