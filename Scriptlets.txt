@@ -351,4 +351,16 @@ Start-ADSyncSyncCycle -PolicyType Delta
 Invoke-Command -ComputerName RDSHProfiles -ScriptBlock {Get-SmbOpenFile | where {$_.Path.Split('.')[-1] -match 'vhdx'} | select ClientUserName, @{l='ClientComputerName'; e={(Resolve-DnsName $_.ClientComputerName).NameHost}} | sort ClientComputerName} | ft
 
 # Disable RDSH Logins
-Set-RDSessionHost -ConnectionBroker broker.example.com -SessionHost rdsh.example.com -NewConnectionAllowed No
+Set-RDSessionHost -ConnectionBroker broker.example.com -SessionHost rdsh.example.com -NewConnectionAllowed NotUntilReboot
+
+# Install AVMA Key
+$ProductKey = (Read-Host 'Product Key')
+$licenseService = Get-CimInstance -ClassName SoftwareLicensingService
+Invoke-CimMethod -InputObject $licenseService -MethodName InstallProductKey -Arguments @{ProductKey = $ProductKey} | Out-Null
+Invoke-CimMethod -InputObject $licenseService -MethodName RefreshLicenseStatus | Out-Null
+$product = Get-CimInstance -ClassName SoftwareLicensingProduct -Filter "PartialProductKey IS NOT NULL" | Where-Object { $_.ApplicationID -eq '55c92734-d682-4d71-983e-d6ec3f16059f' -and -not $_.LicenseIsAddon } | Select-Object -First 1
+Invoke-CimMethod -InputObject $product -MethodName Activate | Out-Null
+Invoke-CimMethod -InputObject $licenseService -MethodName RefreshLicenseStatus | Out-Null
+
+# Install AVMA Key
+$ProductKey = (Read-Host 'Product Key'); Get-ADComputer -Filter * | % {Invoke-Command -ComputerName $_.Name -ScriptBlock {$licenseService = Get-CimInstance -ClassName SoftwareLicensingService; Invoke-CimMethod -InputObject $licenseService -MethodName InstallProductKey -Arguments @{ProductKey = $using:ProductKey} | Out-Null; Invoke-CimMethod -InputObject $licenseService -MethodName RefreshLicenseStatus | Out-Null; $product = Get-CimInstance -ClassName SoftwareLicensingProduct -Filter "PartialProductKey IS NOT NULL" | Where-Object { $_.ApplicationID -eq '55c92734-d682-4d71-983e-d6ec3f16059f' -and -not $_.LicenseIsAddon } | Select-Object -First 1; Invoke-CimMethod -InputObject $product -MethodName Activate | Out-Null; Invoke-CimMethod -InputObject $licenseService -MethodName RefreshLicenseStatus | Out-Null}}
